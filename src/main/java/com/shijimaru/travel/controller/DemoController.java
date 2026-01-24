@@ -13,20 +13,20 @@ import org.springframework.web.bind.annotation.*;
 @Validated
 public class DemoController {
 
-    private final DemoService travelService;
+    private final DemoService demoService;
 
-    public DemoController(DemoService travelService) {
-        this.travelService = travelService;
+    public DemoController(DemoService demoService) {
+        this.demoService = demoService;
     }
 
     @GetMapping("/hello")
     public HelloResponse helloResponse(){
-        return travelService.hello();
+        return demoService.hello();
     }
 
     @GetMapping("/echo")
     public EchoResponse echoResponse(@RequestParam @NotBlank @Size(max = 30) String text){
-        return travelService.echo(text);
+        return demoService.echo(text);
     }
 
 }
