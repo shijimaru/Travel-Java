@@ -1,61 +1,68 @@
 package com.shijimaru.travel.service;
 
-import com.shijimaru.travel.domain.Trip;
 import com.shijimaru.travel.dto.TripResponse;
 import com.shijimaru.travel.exception.TripNotFoundException;
+import com.shijimaru.travel.persistence.entity.TripEntity;
+import com.shijimaru.travel.persistence.repository.TripRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 public class TravelService {
-    private final ConcurrentHashMap<Long, Trip> trips = new ConcurrentHashMap<>();
-    private final AtomicLong seq = new AtomicLong(0);
+    private final TripRepository tripRepository;
 
-    private TripResponse toResponse(Trip trip){
+    public TravelService(TripRepository tripRepository) {
+        this.tripRepository = tripRepository;
+    }
+
+    private TripResponse toResponse(TripEntity trip){
         return new TripResponse(
-                trip.id(),
-                trip.title(),
-                trip.fromCity(),
-                trip.toCity(),
-                trip.startDate(),
-                trip.endDate()
+                trip.getId(),
+                trip.getTitle(),
+                trip.getFromCity(),
+                trip.getToCity(),
+                trip.getStartDate(),
+                trip.getEndDate()
         );
     }
 
     public TripResponse createTrip(String title, String fromCity, String toCity, String startDate, String endDate){
-        long id = seq.incrementAndGet();
-        Trip trip = new Trip(id, title, fromCity, toCity, startDate, endDate);
-        trips.put(id, trip);
-        return toResponse(trip);
+        TripEntity entity = new TripEntity(title, fromCity, toCity, startDate, endDate);
+        TripEntity saved = tripRepository.save(entity);
+        return toResponse(saved);
     }
 
-    public TripResponse getTrip(Long id){
-        Trip trip = trips.get(id);
-        if (trip == null) throw new TripNotFoundException(id);
-
-        return toResponse(trip);
+    public TripResponse getTrip(Long id) {
+        TripEntity entity = tripRepository.findById(id)
+                .orElseThrow(() -> new TripNotFoundException(id));
+        return toResponse(entity);
     }
 
     public List<TripResponse> listTrips(){
-        return trips.values().stream()
+        return tripRepository.findAll().stream()
                 .map(this::toResponse)
                 .toList();
     }
 
     public TripResponse updateTrip(Long id, String title, String fromCity, String toCity, String startDate, String endDate){
-        Trip trip = trips.get(id);
-        if (trip == null) throw new TripNotFoundException(id);
-        Trip updatedTrip = new Trip(id, title, fromCity, toCity, startDate,endDate);
-        trips.put(id, updatedTrip);
-        return toResponse(updatedTrip);
+        TripEntity entity = tripRepository.findById(id)
+                .orElseThrow(() -> new TripNotFoundException(id));
+
+        entity.setTitle(title);
+        entity.setFromCity(fromCity);
+        entity.setToCity(toCity);
+        entity.setStartDate(startDate);
+        entity.setEndDate(endDate);
+
+        TripEntity saved = tripRepository.save(entity);
+        return toResponse(saved);
     }
 
     public void deleteTrip(Long id){
-        Trip deleteTrip = trips.get(id);
-        if (deleteTrip == null) throw new TripNotFoundException(id);
-        trips.remove(id);
+        if (!tripRepository.existsById(id)) {
+            throw new TripNotFoundException(id);
+        }
+        tripRepository.deleteById(id);
     }
 }
